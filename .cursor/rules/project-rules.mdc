@@ -1,0 +1,93 @@
+---
+alwaysApply: true
+---
+
+# Reglas del Proyecto
+
+## Estilo de Código
+- Usar TypeScript (TSX), NO convertir archivos a JavaScript (JSX)
+- Usar SCSS para estilos, NO Tailwind CSS ni otras librerías de utilidades CSS
+- Seguir convenciones de nomenclatura:
+  - Variables, funciones y archivos: camelCase
+  - Clases CSS: kebab-case (usar guiones -)
+- Usar nombres descriptivos, explícitos y semánticos
+- Evitar abreviaciones ambiguas
+- **Extensiones de archivos:**
+  - Páginas y componentes (con JSX): usar extensión `.tsx`
+  - Utilidades, helpers y hooks (sin JSX): usar extensión `.ts`
+  - NO convertir archivos `.tsx` a `.jsx` bajo ninguna circunstancia
+
+## Estructura del Proyecto
+- Mantener estrictamente la estructura de carpetas de Next.js App Router
+- Organizar componentes por dominio/feature cuando sea posible
+- Separar estilos en archivos SCSS independientes cuando aplique
+- No mezclar lógica de negocio, presentación y estilos en un mismo archivo innecesariamente
+
+## Buenas Prácticas Generales
+- Escribir código limpio, predecible y mantenible
+- Priorizar siempre performance, legibilidad y escalabilidad
+- Seguir las mejores prácticas oficiales de React y Next.js
+- Evitar sobre-ingeniería: soluciones simples y claras primero
+
+## Convenciones SCSS
+- Prohibido usar métodos o patrones deprecados de SCSS:
+  - No usar @import
+  - No usar darken() ni lighten()
+  - No usar color.adjust() ni funciones de manipulación de color
+- Usar exclusivamente:
+  - @use y @forward
+  - Colores estáticos definidos en vars.scss
+- Para estados hover/active, usar variables de color predefinidas (ej: $gpni-blue-hover, $gpni-blue-active)
+- Evitar estilos globales salvo en globals.scss (reset, tokens, estilos base)
+- Prohibido usar !important salvo que el prompt lo indique explícitamente
+- **Anidado obligatorio:** Todo el SCSS debe estar anidado usando el selector padre con `&`
+  - Ejemplo: `.component { &__element {} }` en lugar de `.component__element {}`
+  - Los modificadores BEM deben anidarse: `&--modifier {}`
+  - Las pseudo-clases y media queries deben anidarse dentro del selector padre
+
+## Convención de Clases CSS
+- Usar nombres de clases con especificidad absoluta
+- Aplicar BEM o una convención equivalente de forma obligatoria
+- Nombres largos y explícitos son preferibles a nombres genéricos
+- Evitar colisiones de estilos entre componentes bajo cualquier circunstancia
+- No reutilizar clases visuales entre componentes no relacionados
+
+## SEO y Accesibilidad (Prioridad Alta)
+- SEO first: cada decisión debe considerar impacto en SEO
+- Usar HTML semántico correctamente:
+  - main, header, nav, section, article, footer
+  - Un solo h1 por página, jerarquía correcta de headings
+- Usar next/image siempre que aplique, con:
+  - alt descriptivo
+  - tamaños y sizes correctos
+- Accesibilidad mínima obligatoria:
+  - alt en imágenes
+  - label en inputs
+  - aria-* cuando sea necesario
+
+## React / Next.js
+- Usar Server Components por defecto
+- Usar "use client" solo cuando sea estrictamente necesario (estado, efectos, eventos, APIs del browser)
+- Evitar useEffect para lógica que puede resolverse en el servidor
+- Separar componentes de presentación y lógica cuando aporte claridad
+- Componentes pequeños, enfocados y reutilizables
+
+## Comentarios
+- Prohibido el uso de comentarios en todo el sitio
+- No escribir comentarios a menos que el prompt lo indique explícitamente
+- El código debe ser autoexplicativo mediante nombres claros y buena estructura
+
+## Reutilización y Arquitectura
+- Buscar siempre reutilizar código antes de duplicarlo
+- Si algo se repite 2 o más veces, debe abstraerse
+- Diseñar un proyecto sólido con componentes, helpers y estilos reutilizables
+- Mantener funciones puras siempre que sea posible
+- Validar inputs en utilidades sin sobre-ingeniería
+
+## Principios de Desarrollo
+- Respetar estrictamente:
+  - SOLID
+  - KISS
+  - DRY
+- Evitar acoplamientos innecesarios
+- Priorizar claridad sobre "trucos" o soluciones complejas

@@ -1,0 +1,29 @@
+import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const id = parseInt(params.id);
+    const result = db.prepare('DELETE FROM categorias WHERE id = ?').run(id);
+
+    if (result.changes === 0) {
+      return NextResponse.json(
+        { success: false, error: 'Categoría no encontrada' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      mensaje: 'Categoría eliminada correctamente'
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Error al eliminar categoría' },
+      { status: 500 }
+    );
+  }
+}
