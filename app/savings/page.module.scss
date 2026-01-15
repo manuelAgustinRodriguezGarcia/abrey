@@ -7,8 +7,7 @@
   padding: 1.5rem 2rem;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
+  justify-content: space-between;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   z-index: 99;
   color: rgb(219, 39, 119);
@@ -20,21 +19,80 @@
   }
 }
 
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  position: relative;
+
+  @media (max-width: 768px) {
+    order: 2;
+    flex-direction: row;
+  }
+}
+
+.user-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+  flex-shrink: 0;
+
+  @media (max-width: 768px) {
+    flex: 1;
+  }
+}
+
+.user-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user-icon {
+  color: rgb(22, 163, 74);
+  flex-shrink: 0;
+}
+
+.user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(22, 163, 74);
+  white-space: nowrap;
+}
+
+.user-logout {
+  background: none;
+  border: none;
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  transition: color 0.3s ease;
+
+  @media (max-width: 768px) {
+    text-align: left;
+  }
+
+  &:hover {
+    color: #333;
+    text-decoration: underline;
+  }
+}
+
 .balance-container {
-  position: absolute;
-  right: 2rem;
-  top: 50%;
-  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  align-items: flex-end;
+  flex-shrink: 0;
 
   @media (max-width: 768px) {
-    position: static;
-    transform: none;
-    width: 100%;
-    align-items: center;
-    gap: 0.5rem;
+    flex: 1;
   }
 }
 
@@ -49,7 +107,7 @@
   border-radius: 8px;
 
   @media (max-width: 768px) {
-    justify-content: center;
+    justify-content: flex-end;
     gap: 0.5rem;
     font-size: 1rem;
     padding: 0.5rem 0.75rem;
@@ -125,9 +183,22 @@
   color: rgb(22, 163, 74);
   letter-spacing: -0.03em;
   margin: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
 
   @media (max-width: 768px) {
+    position: static;
+    transform: none;
     font-size: 1.75rem;
+    order: 1;
+    width: 100%;
+    margin-bottom: 0.5rem;
+    text-align: center;
+    pointer-events: auto;
   }
 }
 

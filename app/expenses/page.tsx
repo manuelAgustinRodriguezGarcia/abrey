@@ -1,8 +1,10 @@
 'use client';
 
-import { HandCoins, Plus, X, Save, Landmark, BanknoteIcon, Wallet, PiggyBank, DollarSign, Pencil, Trash2, CircleDollarSign, Banknote, Cigarette, Plane, Motorbike, Car, Truck, Paintbrush, Gamepad2, HandMetal, PartyPopper, Cake, Utensils, Coffee, Croissant, Martini, House, Bone, Clapperboard, Music4, Cannabis, Fuel, ShoppingCart, ShoppingBasket, Handbag, ArrowRightLeft, Hamburger, ChartColumnStacked, TvMinimalPlay, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
+import { HandCoins, Plus, X, Save, Landmark, BanknoteIcon, Wallet, PiggyBank, DollarSign, Pencil, Trash2, CircleDollarSign, Banknote, Cigarette, Plane, Motorbike, Car, Truck, Paintbrush, Gamepad2, HandMetal, PartyPopper, Cake, Utensils, Coffee, Croissant, Martini, House, Bone, Clapperboard, Music4, Cannabis, Fuel, ShoppingCart, ShoppingBasket, Handbag, ArrowRightLeft, Hamburger, ChartColumnStacked, TvMinimalPlay, ChevronDown, ChevronUp, Eye, EyeOff, CircleUserRound } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import AuthGuard from '@/components/AuthGuard';
+import { getUsuario, logout, Usuario } from '@/lib/auth';
 import styles from './page.module.scss';
 
 interface Gasto {
@@ -47,6 +49,7 @@ export default function ExpensesPage() {
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
   const [closingMonths, setClosingMonths] = useState<Set<string>>(new Set());
   const [motivo, setMotivo] = useState('');
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [selectedIcon, setSelectedIcon] = useState<string>('circledollar');
   const [monto, setMonto] = useState('');
   const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
@@ -123,8 +126,8 @@ export default function ExpensesPage() {
   const calcularBalance = async () => {
     try {
       const [ingresosRes, gastosRes] = await Promise.all([
-        fetch('/api/ingresos'),
-        fetch('/api/gastos')
+        fetch('/api/ingresos', { credentials: 'include' }),
+        fetch('/api/gastos', { credentials: 'include' })
       ]);
 
       const { ingresos: ingresosData } = await ingresosRes.json();
@@ -170,7 +173,7 @@ export default function ExpensesPage() {
 
   const cargarGastos = async () => {
     try {
-      const response = await fetch('/api/gastos');
+      const response = await fetch('/api/gastos', { credentials: 'include' });
       const data = await response.json();
       if (data.success) {
         const hoy = new Date();
@@ -192,7 +195,7 @@ export default function ExpensesPage() {
 
   const cargarCategorias = async () => {
     try {
-      const response = await fetch('/api/categorias');
+      const response = await fetch('/api/categorias', { credentials: 'include' });
       const data = await response.json();
       if (data.success) {
         setCategorias(data.categorias);
@@ -203,6 +206,8 @@ export default function ExpensesPage() {
   };
 
   useEffect(() => {
+    const usuarioData = getUsuario();
+    setUsuario(usuarioData);
     cargarCategorias();
     cargarGastos();
     calcularBalance();
@@ -486,8 +491,11 @@ export default function ExpensesPage() {
 
   const handleDelete = async (id: number) => {
     try {
+      const gastoAEliminar = gastos.find(g => g.id === id);
+      
       const response = await fetch(`/api/gastos/${id}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
 
       if (response.ok) {
@@ -500,10 +508,21 @@ export default function ExpensesPage() {
   };
 
   return (
-    <div className={styles.expenses}>
+    <AuthGuard>
+      <div className={styles.expenses}>
       <header className={styles['page-header']}>
-        <h1 className={styles['page-title']}>Abrey</h1>
-        <div className={styles['balance-container']}>
+        <div className={styles['header-top']}>
+          <div className={styles['user-container']}>
+            <div className={styles['user-top']}>
+              <CircleUserRound size={24} strokeWidth={2.5} className={styles['user-icon']} />
+              <span className={styles['user-name']}>{usuario?.nombre} {usuario?.apellido}</span>
+            </div>
+            <button className={styles['user-logout']} onClick={async () => { await logout(); router.push('/login'); }}>
+              Cerrar sesión
+            </button>
+          </div>
+          <h1 className={styles['page-title']}>Abrey</h1>
+          <div className={styles['balance-container']}>
           <div className={styles['balance-item']}>
             <Banknote size={20} strokeWidth={2.5} className={styles['balance-icon-efectivo']} />
             {showBalanceEfectivo ? (
@@ -546,6 +565,7 @@ export default function ExpensesPage() {
               )}
             </button>
           </div>
+        </div>
         </div>
       </header>
 
@@ -636,7 +656,7 @@ export default function ExpensesPage() {
 
       <button className={styles['expense-add-button']} onClick={handleOpen}>
         <Plus size={28} strokeWidth={2.5} />
-        Gasto
+        <span>Gasto</span>
       </button>
 
       {isModalOpen && (
@@ -920,6 +940,7 @@ export default function ExpensesPage() {
           <span>Ahorros</span>
         </button>
       </nav>
-    </div>
+      </div>
+    </AuthGuard>
   );
 }

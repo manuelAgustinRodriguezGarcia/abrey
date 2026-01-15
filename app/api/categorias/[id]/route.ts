@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { getUsuarioIdFromCookies } from '@/lib/auth-server';
 
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const usuarioId = await getUsuarioIdFromCookies();
+    
+    if (!usuarioId) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado' },
+        { status: 401 }
+      );
+    }
+
     const id = parseInt(params.id);
-    const result = db.prepare('DELETE FROM categorias WHERE id = ?').run(id);
+    const result = db.prepare('DELETE FROM categorias WHERE id = ? AND usuario_id = ?').run(id, usuarioId);
 
     if (result.changes === 0) {
       return NextResponse.json(

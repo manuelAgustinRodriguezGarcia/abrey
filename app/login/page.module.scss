@@ -125,15 +125,32 @@
     cursor: pointer;
     transition: all 0.3s ease;
     margin-top: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
 
-    &:hover {
+    &:hover:not(:disabled) {
       transform: translateY(-2px);
       box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3);
     }
 
-    &:active {
+    &:active:not(:disabled) {
       transform: translateY(0);
     }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.8;
+    }
+  }
+
+  &-error {
+    color: rgb(220, 38, 38);
+    font-size: 0.875rem;
+    text-align: center;
+    margin: 0;
+    padding: 0.5rem;
   }
 
   &-footer {

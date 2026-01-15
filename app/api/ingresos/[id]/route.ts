@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { getUsuarioIdFromCookies } from '@/lib/auth-server';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const usuarioId = await getUsuarioIdFromCookies();
+    
+    if (!usuarioId) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado' },
+        { status: 401 }
+      );
+    }
+
     const id = parseInt(params.id);
-    const ingreso = db.prepare('SELECT * FROM ingresos WHERE id = ?').get(id);
+    const ingreso = db.prepare('SELECT * FROM ingresos WHERE id = ? AND usuario_id = ?').get(id, usuarioId);
 
     if (!ingreso) {
       return NextResponse.json(
@@ -30,6 +40,15 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const usuarioId = await getUsuarioIdFromCookies();
+    
+    if (!usuarioId) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado' },
+        { status: 401 }
+      );
+    }
+
     const id = parseInt(params.id);
     const { motivo, seccion, monto, fecha, tipo_pago } = await request.json();
 
@@ -41,8 +60,8 @@ export async function PUT(
     }
 
     const result = db
-      .prepare('UPDATE ingresos SET motivo = ?, seccion = ?, monto = ?, fecha = ?, tipo_pago = ? WHERE id = ?')
-      .run(motivo, seccion, parseFloat(monto), fecha, tipo_pago, id);
+      .prepare('UPDATE ingresos SET motivo = ?, seccion = ?, monto = ?, fecha = ?, tipo_pago = ? WHERE id = ? AND usuario_id = ?')
+      .run(motivo, seccion, parseFloat(monto), fecha, tipo_pago, id, usuarioId);
 
     if (result.changes === 0) {
       return NextResponse.json(
@@ -68,8 +87,17 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const usuarioId = await getUsuarioIdFromCookies();
+    
+    if (!usuarioId) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado' },
+        { status: 401 }
+      );
+    }
+
     const id = parseInt(params.id);
-    const result = db.prepare('DELETE FROM ingresos WHERE id = ?').run(id);
+    const result = db.prepare('DELETE FROM ingresos WHERE id = ? AND usuario_id = ?').run(id, usuarioId);
 
     if (result.changes === 0) {
       return NextResponse.json(

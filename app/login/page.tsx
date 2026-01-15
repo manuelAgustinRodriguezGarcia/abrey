@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Check } from 'lucide-react';
+import { isAuthenticated } from '@/lib/auth';
 import styles from './page.module.scss';
 
 export default function LoginPage() {
@@ -10,9 +11,21 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isAuthenticated()) {
+      router.push('/income');
+    }
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsLoading(true);
+    setError('');
+    setIsSuccess(false);
 
     try {
       const response = await fetch('/api/auth/login', {
@@ -25,14 +38,18 @@ export default function LoginPage() {
 
       if (data.success) {
         localStorage.setItem('usuario', JSON.stringify(data.usuario));
-        alert(`¡Bienvenido ${data.usuario.nombre}!`);
-        router.push('/income');
+        setIsSuccess(true);
+        setTimeout(() => {
+          router.push('/income');
+        }, 1000);
       } else {
-        alert(data.error || 'Error al iniciar sesión');
+        setError(data.error || 'Error al iniciar sesión');
+        setIsLoading(false);
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Error al iniciar sesión');
+      setError('Error al iniciar sesión');
+      setIsLoading(false);
     }
   };
 
@@ -80,8 +97,19 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button type="submit" className={styles['login-submit']}>
-            Iniciar sesión
+          {error && (
+            <p className={styles['login-error']}>{error}</p>
+          )}
+          <button 
+            type="submit" 
+            className={styles['login-submit']}
+            disabled={isLoading || isSuccess}
+          >
+            {isSuccess ? (
+              <Check size={24} strokeWidth={2.5} />
+            ) : (
+              'Iniciar sesión'
+            )}
           </button>
 
           <p className={styles['login-footer']}>

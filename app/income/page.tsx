@@ -1,8 +1,10 @@
 'use client';
 
-import { HandCoins, Plus, X, Save, Landmark, BanknoteIcon, Wallet, PiggyBank, DollarSign, Pencil, Trash2, CircleDollarSign, Banknote, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
+import { HandCoins, Plus, X, Save, Landmark, BanknoteIcon, Wallet, PiggyBank, DollarSign, Pencil, Trash2, CircleDollarSign, Banknote, ChevronDown, ChevronUp, Eye, EyeOff, CircleUserRound } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import AuthGuard from '@/components/AuthGuard';
+import { getUsuario, logout, Usuario } from '@/lib/auth';
 import styles from './page.module.scss';
 
 interface Ingreso {
@@ -43,6 +45,7 @@ export default function IncomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
   const [closingMonths, setClosingMonths] = useState<Set<string>>(new Set());
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
 
   const formatMonto = (valor: number): string => {
     return new Intl.NumberFormat('es-ES', {
@@ -108,11 +111,17 @@ export default function IncomePage() {
         .reduce((sum: number, i: Ingreso) => sum + i.monto, 0);
       
       const gastosEfectivo = (gastosData || [])
-        .filter((g: Gasto) => g.tipo_pago === 'efectivo')
+        .filter((g: Gasto) => {
+          const fechaGasto = new Date(g.fecha + 'T00:00:00');
+          return g.tipo_pago === 'efectivo' && fechaGasto <= hoy;
+        })
         .reduce((sum: number, g: Gasto) => sum + g.monto, 0);
       
       const gastosVirtual = (gastosData || [])
-        .filter((g: Gasto) => g.tipo_pago === 'virtual')
+        .filter((g: Gasto) => {
+          const fechaGasto = new Date(g.fecha + 'T00:00:00');
+          return g.tipo_pago === 'virtual' && fechaGasto <= hoy;
+        })
         .reduce((sum: number, g: Gasto) => sum + g.monto, 0);
       
       setBalanceEfectivo(ingresosEfectivo - gastosEfectivo);
@@ -145,9 +154,17 @@ export default function IncomePage() {
   };
 
   useEffect(() => {
+    const usuarioData = getUsuario();
+    setUsuario(usuarioData);
     cargarIngresos();
     calcularBalance();
   }, []);
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
 
   useEffect(() => {
     if (isModalOpen) {
@@ -303,10 +320,21 @@ export default function IncomePage() {
   };
 
   return (
-    <div className={styles.income}>
+    <AuthGuard>
+      <div className={styles.income}>
       <header className={styles['page-header']}>
-        <h1 className={styles['page-title']}>Abrey</h1>
-        <div className={styles['balance-container']}>
+        <div className={styles['header-top']}>
+          <div className={styles['user-container']}>
+            <div className={styles['user-top']}>
+              <CircleUserRound size={24} strokeWidth={2.5} className={styles['user-icon']} />
+              <span className={styles['user-name']}>{usuario?.nombre} {usuario?.apellido}</span>
+            </div>
+            <button className={styles['user-logout']} onClick={handleLogout}>
+              Cerrar sesión
+            </button>
+          </div>
+          <h1 className={styles['page-title']}>Abrey</h1>
+          <div className={styles['balance-container']}>
           <div className={styles['balance-item']}>
             <Banknote size={20} strokeWidth={2.5} className={styles['balance-icon-efectivo']} />
             <span className={styles['balance-amount']}>
@@ -319,6 +347,7 @@ export default function IncomePage() {
               $ {formatMonto(balanceVirtual)}
             </span>
           </div>
+        </div>
         </div>
       </header>
 
@@ -542,6 +571,7 @@ export default function IncomePage() {
           <span>Ahorros</span>
         </button>
       </nav>
-    </div>
+      </div>
+    </AuthGuard>
   );
 }

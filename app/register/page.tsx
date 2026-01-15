@@ -1,12 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { isAuthenticated } from '@/lib/auth';
 import styles from './page.module.scss';
 
 export default function RegisterPage() {
   const router = useRouter();
+
+  useEffect(() => {
+    if (isAuthenticated()) {
+      router.push('/income');
+    }
+  }, [router]);
+
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [email, setEmail] = useState('');

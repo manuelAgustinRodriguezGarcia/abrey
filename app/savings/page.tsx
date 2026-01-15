@@ -1,8 +1,10 @@
 'use client';
 
-import { CircleDollarSign, HandCoins, PiggyBank, Banknote, Landmark, Eye, EyeOff } from 'lucide-react';
+import { CircleDollarSign, HandCoins, PiggyBank, Banknote, Landmark, Eye, EyeOff, CircleUserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
+import AuthGuard from '@/components/AuthGuard';
+import { getUsuario, logout, Usuario } from '@/lib/auth';
 import styles from './page.module.scss';
 
 interface Ingreso {
@@ -26,6 +28,7 @@ interface Gasto {
 
 export default function SavingsPage() {
   const router = useRouter();
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [balanceEfectivo, setBalanceEfectivo] = useState(0);
   const [balanceVirtual, setBalanceVirtual] = useState(0);
   const [showBalanceEfectivo, setShowBalanceEfectivo] = useState(true);
@@ -41,8 +44,8 @@ export default function SavingsPage() {
   const calcularBalance = async () => {
     try {
       const [ingresosRes, gastosRes] = await Promise.all([
-        fetch('/api/ingresos'),
-        fetch('/api/gastos')
+        fetch('/api/ingresos', { credentials: 'include' }),
+        fetch('/api/gastos', { credentials: 'include' })
       ]);
 
       const { ingresos: ingresosData } = await ingresosRes.json();
@@ -66,11 +69,17 @@ export default function SavingsPage() {
         .reduce((sum: number, i: Ingreso) => sum + i.monto, 0);
       
       const gastosEfectivo = (gastosData || [])
-        .filter((g: Gasto) => g.tipo_pago === 'efectivo')
+        .filter((g: Gasto) => {
+          const fechaGasto = new Date(g.fecha + 'T00:00:00');
+          return g.tipo_pago === 'efectivo' && fechaGasto <= hoy;
+        })
         .reduce((sum: number, g: Gasto) => sum + g.monto, 0);
       
       const gastosVirtual = (gastosData || [])
-        .filter((g: Gasto) => g.tipo_pago === 'virtual')
+        .filter((g: Gasto) => {
+          const fechaGasto = new Date(g.fecha + 'T00:00:00');
+          return g.tipo_pago === 'virtual' && fechaGasto <= hoy;
+        })
         .reduce((sum: number, g: Gasto) => sum + g.monto, 0);
       
       setBalanceEfectivo(ingresosEfectivo - gastosEfectivo);
@@ -81,55 +90,75 @@ export default function SavingsPage() {
   };
 
   useEffect(() => {
+    const usuarioData = getUsuario();
+    setUsuario(usuarioData);
     calcularBalance();
   }, []);
 
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
+
   return (
-    <div className={styles.savings}>
+    <AuthGuard>
+      <div className={styles.savings}>
       <header className={styles['page-header']}>
-        <h1 className={styles['page-title']}>Abrey</h1>
-        <div className={styles['balance-container']}>
-          <div className={styles['balance-item']}>
-            <Banknote size={20} strokeWidth={2.5} className={styles['balance-icon-efectivo']} />
-            {showBalanceEfectivo ? (
-              <span className={styles['balance-amount']}>
-                $ {formatMonto(balanceEfectivo)}
-              </span>
-            ) : (
-              <span className={styles['balance-amount-hidden']}>•••••</span>
-            )}
-            <button
-              className={styles['balance-toggle']}
-              onClick={() => setShowBalanceEfectivo(!showBalanceEfectivo)}
-              aria-label={showBalanceEfectivo ? 'Ocultar balance efectivo' : 'Mostrar balance efectivo'}
-            >
-              {showBalanceEfectivo ? (
-                <Eye size={18} strokeWidth={2.5} />
-              ) : (
-                <EyeOff size={18} strokeWidth={2.5} />
-              )}
+        <div className={styles['header-top']}>
+          <div className={styles['user-container']}>
+            <div className={styles['user-top']}>
+              <CircleUserRound size={24} strokeWidth={2.5} className={styles['user-icon']} />
+              <span className={styles['user-name']}>{usuario?.nombre} {usuario?.apellido}</span>
+            </div>
+            <button className={styles['user-logout']} onClick={handleLogout}>
+              Cerrar sesión
             </button>
           </div>
-          <div className={styles['balance-item']}>
-            <Landmark size={20} strokeWidth={2.5} className={styles['balance-icon-virtual']} />
-            {showBalanceVirtual ? (
-              <span className={styles['balance-amount']}>
-                $ {formatMonto(balanceVirtual)}
-              </span>
-            ) : (
-              <span className={styles['balance-amount-hidden']}>•••••</span>
-            )}
-            <button
-              className={styles['balance-toggle']}
-              onClick={() => setShowBalanceVirtual(!showBalanceVirtual)}
-              aria-label={showBalanceVirtual ? 'Ocultar balance virtual' : 'Mostrar balance virtual'}
-            >
-              {showBalanceVirtual ? (
-                <Eye size={18} strokeWidth={2.5} />
+          <h1 className={styles['page-title']}>Abrey</h1>
+          <div className={styles['balance-container']}>
+            <div className={styles['balance-item']}>
+              <Banknote size={20} strokeWidth={2.5} className={styles['balance-icon-efectivo']} />
+              {showBalanceEfectivo ? (
+                <span className={styles['balance-amount']}>
+                  $ {formatMonto(balanceEfectivo)}
+                </span>
               ) : (
-                <EyeOff size={18} strokeWidth={2.5} />
+                <span className={styles['balance-amount-hidden']}>•••••</span>
               )}
-            </button>
+              <button
+                className={styles['balance-toggle']}
+                onClick={() => setShowBalanceEfectivo(!showBalanceEfectivo)}
+                aria-label={showBalanceEfectivo ? 'Ocultar balance efectivo' : 'Mostrar balance efectivo'}
+              >
+                {showBalanceEfectivo ? (
+                  <Eye size={18} strokeWidth={2.5} />
+                ) : (
+                  <EyeOff size={18} strokeWidth={2.5} />
+                )}
+              </button>
+            </div>
+            <div className={styles['balance-item']}>
+              <Landmark size={20} strokeWidth={2.5} className={styles['balance-icon-virtual']} />
+              {showBalanceVirtual ? (
+                <span className={styles['balance-amount']}>
+                  $ {formatMonto(balanceVirtual)}
+                </span>
+              ) : (
+                <span className={styles['balance-amount-hidden']}>•••••</span>
+              )}
+              <button
+                className={styles['balance-toggle']}
+                onClick={() => setShowBalanceVirtual(!showBalanceVirtual)}
+                aria-label={showBalanceVirtual ? 'Ocultar balance virtual' : 'Mostrar balance virtual'}
+              >
+                {showBalanceVirtual ? (
+                  <Eye size={18} strokeWidth={2.5} />
+                ) : (
+                  <EyeOff size={18} strokeWidth={2.5} />
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -158,6 +187,7 @@ export default function SavingsPage() {
           <span>Ahorros</span>
         </button>
       </nav>
-    </div>
+      </div>
+    </AuthGuard>
   );
 }

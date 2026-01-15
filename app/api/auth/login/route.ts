@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       usuario: {
         id: usuario.id,
@@ -41,6 +41,15 @@ export async function POST(request: NextRequest) {
       },
       mensaje: 'Login exitoso'
     });
+
+    response.cookies.set('usuario_id', usuario.id.toString(), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 30
+    });
+
+    return response;
   } catch (error) {
     console.error('Error en login:', error);
     return NextResponse.json(

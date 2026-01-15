@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { getUsuarioIdFromCookies } from '@/lib/auth-server';
 
 export async function GET() {
   try {
-    const gastos = db.prepare('SELECT * FROM gastos ORDER BY fecha DESC, creado_en DESC').all();
+    const usuarioId = await getUsuarioIdFromCookies();
+    
+    if (!usuarioId) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado' },
+        { status: 401 }
+      );
+    }
+
+    const gastos = db
+      .prepare('SELECT * FROM gastos WHERE usuario_id = ? ORDER BY fecha DESC, creado_en DESC')
+      .all(usuarioId);
+    
     return NextResponse.json({ success: true, gastos });
   } catch (error) {
     return NextResponse.json(
@@ -15,6 +28,15 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const usuarioId = await getUsuarioIdFromCookies();
+    
+    if (!usuarioId) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado' },
+        { status: 401 }
+      );
+    }
+
     const { motivo, seccion, monto, fecha, tipo_pago, tipo_gasto } = await request.json();
     
     if (!motivo || !seccion || !monto || !fecha || !tipo_pago || !tipo_gasto) {
@@ -25,8 +47,8 @@ export async function POST(request: NextRequest) {
     }
 
     const result = db
-      .prepare('INSERT INTO gastos (motivo, seccion, monto, fecha, tipo_pago, tipo_gasto) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(motivo, seccion, parseFloat(monto), fecha, tipo_pago, tipo_gasto);
+      .prepare('INSERT INTO gastos (usuario_id, motivo, seccion, monto, fecha, tipo_pago, tipo_gasto) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(usuarioId, motivo, seccion, parseFloat(monto), fecha, tipo_pago, tipo_gasto);
 
     return NextResponse.json({
       success: true,
